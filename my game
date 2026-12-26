@@ -1,0 +1,92 @@
+
+-- SUPER POWER LEGENDS
+-- First Game System
+
+local Players = game:GetService("Players")
+
+local cooldowns = {}
+
+-- Player Stats
+Players.PlayerAdded:Connect(function(player)
+
+    local leaderstats = Instance.new("Folder")
+    leaderstats.Name = "leaderstats"
+    leaderstats.Parent = player
+
+    local coins = Instance.new("IntValue")
+    coins.Name = "Coins"
+    coins.Value = 0
+    coins.Parent = leaderstats
+
+    local level = Instance.new("IntValue")
+    level.Name = "Level"
+    level.Value = 1
+    level.Parent = leaderstats
+
+    local strength = Instance.new("IntValue")
+    strength.Name = "Strength"
+    strength.Value = 0
+    strength.Parent = leaderstats
+
+    local xp = Instance.new("IntValue")
+    xp.Name = "XP"
+    xp.Value = 0
+    xp.Parent = player
+end)
+
+-- Training Platform
+local pad = Instance.new("Part")
+pad.Name = "TrainingPad"
+pad.Size = Vector3.new(12, 1, 12)
+pad.Position = Vector3.new(0, 1, 0)
+pad.Anchored = true
+pad.Material = Enum.Material.Neon
+pad.Color = Color3.fromRGB(0, 170, 255)
+pad.Parent = workspace
+
+local prompt = Instance.new("ProximityPrompt")
+prompt.ActionText = "Train"
+prompt.ObjectText = "Power Training"
+prompt.HoldDuration = 1
+prompt.MaxActivationDistance = 12
+prompt.Parent = pad
+
+-- Training Rewards
+prompt.Triggered:Connect(function(player)
+
+    local now = os.clock()
+
+    if cooldowns[player] and now - cooldowns[player] < 2 then
+        return
+    end
+
+    local character = player.Character
+    local root = character and character:FindFirstChild("HumanoidRootPart")
+
+    if not root or (root.Position - pad.Position).Magnitude > 15 then
+        return
+    end
+
+    cooldowns[player] = now
+
+    local stats = player:FindFirstChild("leaderstats")
+    local xp = player:FindFirstChild("XP")
+
+    if not stats or not xp then return end
+
+    stats.Coins.Value += 5
+    stats.Strength.Value += 1
+    xp.Value += 10
+
+    local requiredXP = stats.Level.Value * 100
+
+    while xp.Value >= requiredXP do
+        xp.Value -= requiredXP
+        stats.Level.Value += 1
+        requiredXP = stats.Level.Value * 100
+    end
+end)
+
+Players.PlayerRemoving:Connect(function(player)
+    cooldowns[player] = nil
+end)
